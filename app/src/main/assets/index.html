@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1a73e8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Nota de Encomenda</title>
+  <link rel="manifest" href="data:application/json,{'name':'Nota%20de%20Encomenda','short_name':'Encomenda','start_url':'.','display':'standalone','background_color':'#ffffff','theme_color':'#1a73e8','icons':[{'src':'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect fill=%22%231a73e8%22 width=%22100%22 height=%22100%22 rx=%2220%22/><text x=%2250%22 y=%2268%22 font-size=%2250%22 text-anchor=%22middle%22 fill=%22white%22>📋</text></svg>','sizes':'any','type':'image/svg+xml'}]}">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --primary: #1a73e8;
+      --primary-dark: #1557b0;
+      --danger: #d93025;
+      --success: #188038;
+      --bg: #f8f9fa;
+      --card: #ffffff;
+      --text: #202124;
+      --text-secondary: #5f6368;
+      --border: #dadce0;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 100px;
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+
+    header h1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+    }
+
+    .logo-upload {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .logo-preview {
+      width: 80px;
+      height: 80px;
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #f8f9fa;
+      flex-shrink: 0;
+    }
+
+    .logo-preview img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .logo-preview.empty {
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+      text-align: center;
+      padding: 8px;
+    }
+
+    .logo-actions {
+      flex: 1;
+    }
+
+    .logo-actions .btn {
+      margin-bottom: 6px;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .print-logo {
+      max-height: 70px;
+      max-width: 180px;
+      object-fit: contain;
+      margin-bottom: 8px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 500;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+
+    input, textarea, select {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      background: #fff;
+      transition: border-color 0.2s;
+      -webkit-appearance: none;
+    }
+
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.15);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 70px;
+    }
+
+    .row {
+      display: flex;
+      gap: 12px;
+    }
+
+    .row > * {
+      flex: 1;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 12px 18px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      user-select: none;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover, .btn-primary:focus {
+      background: var(--primary-dark);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: white;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    .btn-sm {
+      padding: 8px 12px;
+      font-size: 0.85rem;
+    }
+
+    .item-list {
+      list-style: none;
+    }
+
+    .item {
+      background: #f1f3f4;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 10px;
+      position: relative;
+    }
+
+    .item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 6px;
+    }
+
+    .item-ref {
+      font-weight: 600;
+      font-size: 1.05rem;
+    }
+
+    .item-qty {
+      background: var(--primary);
+      color: white;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .item-obs {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .item-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 30px 20px;
+      color: var(--text-secondary);
+    }
+
+    .empty-state svg {
+      width: 64px;
+      height: 64px;
+      margin-bottom: 12px;
+      opacity: 0.4;
+    }
+
+    .totals {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      font-size: 1.1rem;
+      padding: 12px 0 4px;
+      border-top: 1px solid var(--border);
+      margin-top: 8px;
+    }
+
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: white;
+      padding: 12px 16px;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+      display: flex;
+      gap: 10px;
+      z-index: 90;
+    }
+
+    .bottom-bar .btn {
+      flex: 1;
+    }
+
+    /* Modal / Preview */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 200;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal {
+      background: white;
+      width: 100%;
+      max-width: 640px;
+      max-height: 90vh;
+      border-radius: 16px 16px 0 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h2 {
+      font-size: 1.1rem;
+    }
+
+    .modal-body {
+      padding: 20px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .modal-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+    }
+
+    /* Print / PDF styles */
+    .print-area {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      color: #000;
+    }
+
+    .print-header {
+      text-align: center;
+      margin-bottom: 24px;
+      border-bottom: 2px solid #333;
+      padding-bottom: 16px;
+    }
+
+    .print-header h1 {
+      font-size: 1.5rem;
+      margin-bottom: 4px;
+    }
+
+    .print-info {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      font-size: 0.95rem;
+    }
+
+    .print-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 20px;
+    }
+
+    .print-table th,
+    .print-table td {
+      border: 1px solid #333;
+      padding: 8px 10px;
+      text-align: left;
+    }
+
+    .print-table th {
+      background: #f0f0f0;
+      font-weight: 600;
+    }
+
+    .print-table .qty {
+      text-align: center;
+      width: 80px;
+    }
+
+    .print-footer {
+      margin-top: 30px;
+      font-size: 0.9rem;
+      color: #555;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      .print-area, .print-area * {
+        visibility: visible;
+      }
+      .print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 20px;
+      }
+      .modal-overlay {
+        display: none !important;
+      }
+    }
+
+    /* Small screens adjustments */
+    @media (max-width: 400px) {
+      .row {
+        flex-direction: column;
+        gap: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="16" y1="13" x2="8" y2="13"/>
+        <line x1="16" y1="17" x2="8" y2="17"/>
+        <polyline points="10 9 9 9 8 9"/>
+      </svg>
+      Nota de Encomenda
+    </h1>
+  </header>
+
+  <div class="container">
+    <!-- Dados da encomenda -->
+    <div class="card">
+      <div class="card-title">Dados da Encomenda</div>
+
+      <!-- Logotipo -->
+      <div class="form-group">
+        <label>Logotipo da empresa</label>
+        <div class="logo-upload">
+          <div class="logo-preview empty" id="logo-preview">
+            Sem logo
+          </div>
+          <div class="logo-actions">
+            <button type="button" class="btn btn-outline btn-sm btn-block" id="btn-escolher-logo">
+              Escolher imagem
+            </button>
+            <button type="button" class="btn btn-outline btn-sm btn-block" id="btn-remover-logo" style="display:none; color: var(--danger);">
+              Remover logo
+            </button>
+            <input type="file" id="logo-input" accept="image/*">
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="fornecedor">Fornecedor / Cliente</label>
+        <input type="text" id="fornecedor" placeholder="Ex: Empresa XYZ, Lda." autocomplete="off">
+      </div>
+      <div class="row">
+        <div class="form-group">
+          <label for="data">Data</label>
+          <input type="date" id="data">
+        </div>
+        <div class="form-group">
+          <label for="numero">Nº Encomenda (opcional)</label>
+          <input type="text" id="numero" placeholder="Ex: 2026/042" autocomplete="off">
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="obs-geral">Observações gerais</label>
+        <textarea id="obs-geral" placeholder="Ex: Entrega urgente, morada de entrega, etc."></textarea>
+      </div>
+    </div>
+
+    <!-- Adicionar produto -->
+    <div class="card">
+      <div class="card-title">Adicionar Produto</div>
+      <div class="form-group">
+        <label for="referencia">Referência / Código</label>
+        <input type="text" id="referencia" placeholder="Ex: REF-12345" autocomplete="off">
+      </div>
+      <div class="row">
+        <div class="form-group">
+          <label for="quantidade">Quantidade</label>
+          <input type="number" id="quantidade" min="1" step="1" value="1" inputmode="numeric">
+        </div>
+        <div class="form-group" style="flex: 2;">
+          <label for="obs-produto">Observações do produto</label>
+          <input type="text" id="obs-produto" placeholder="Cor, tamanho, notas..." autocomplete="off">
+        </div>
+      </div>
+      <button class="btn btn-primary btn-block" id="btn-adicionar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        Adicionar à lista
+      </button>
+    </div>
+
+    <!-- Lista de produtos -->
+    <div class="card">
+      <div class="card-title">Produtos na Encomenda</div>
+      <ul class="item-list" id="lista-produtos">
+        <!-- preenchido via JS -->
+      </ul>
+      <div class="empty-state" id="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+          <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+          <line x1="12" y1="22.08" x2="12" y2="12"/>
+        </svg>
+        <p>Ainda não há produtos.<br>Adicione a primeira referência acima.</p>
+      </div>
+      <div class="totals" id="totais" style="display: none;">
+        <span>Total de itens:</span>
+        <span id="total-itens">0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barra inferior -->
+  <div class="bottom-bar">
+    <button class="btn btn-outline" id="btn-limpar">
+      Limpar
+    </button>
+    <button class="btn btn-success" id="btn-gerar">
+      Gerar Nota
+    </button>
+  </div>
+
+  <!-- Modal de pré-visualização -->
+  <div class="modal-overlay" id="modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Pré-visualização da Nota</h2>
+        <button class="btn btn-outline btn-sm" id="btn-fechar">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <div class="print-area" id="print-area">
+          <!-- gerado via JS -->
+        </div>
+      </div>
+      <div class="modal-footer" style="flex-wrap: wrap; gap: 8px;">
+        <button class="btn btn-outline" id="btn-partilhar" style="flex:1; min-width: 100px;">
+          Partilhar
+        </button>
+        <button class="btn btn-outline" id="btn-imagem" style="flex:1; min-width: 100px;">
+          Imagem
+        </button>
+        <button class="btn btn-primary" id="btn-pdf" style="flex:1; min-width: 100px;">
+          Guardar PDF
+        </button>
+        <button class="btn btn-outline" id="btn-imprimir" style="flex:1; min-width: 100px;">
+          Imprimir
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========== Estado ==========
+    let produtos = [];
+    let editIndex = null;
+    let logoBase64 = null; // imagem em base64
+
+    // ========== Elementos ==========
+    const el = {
+      fornecedor: document.getElementById('fornecedor'),
+      data: document.getElementById('data'),
+      numero: document.getElementById('numero'),
+      obsGeral: document.getElementById('obs-geral'),
+      referencia: document.getElementById('referencia'),
+      quantidade: document.getElementById('quantidade'),
+      obsProduto: document.getElementById('obs-produto'),
+      btnAdicionar: document.getElementById('btn-adicionar'),
+      lista: document.getElementById('lista-produtos'),
+      empty: document.getElementById('empty-state'),
+      totais: document.getElementById('totais'),
+      totalItens: document.getElementById('total-itens'),
+      btnLimpar: document.getElementById('btn-limpar'),
+      btnGerar: document.getElementById('btn-gerar'),
+      modal: document.getElementById('modal'),
+      btnFechar: document.getElementById('btn-fechar'),
+      printArea: document.getElementById('print-area'),
+      btnImprimir: document.getElementById('btn-imprimir'),
+      btnPartilhar: document.getElementById('btn-partilhar'),
+      btnImagem: document.getElementById('btn-imagem'),
+      btnPdf: document.getElementById('btn-pdf'),
+      logoPreview: document.getElementById('logo-preview'),
+      logoInput: document.getElementById('logo-input'),
+      btnEscolherLogo: document.getElementById('btn-escolher-logo'),
+      btnRemoverLogo: document.getElementById('btn-remover-logo')
+    };
+
+    // ========== Inicialização ==========
+    function init() {
+      // Data de hoje por defeito
+      const hoje = new Date().toISOString().split('T')[0];
+      el.data.value = hoje;
+
+      // Carregar dados guardados
+      carregarDados();
+
+      // Eventos
+      el.btnAdicionar.addEventListener('click', adicionarProduto);
+      el.btnLimpar.addEventListener('click', limparTudo);
+      el.btnGerar.addEventListener('click', gerarNota);
+      el.btnFechar.addEventListener('click', fecharModal);
+      el.btnImprimir.addEventListener('click', imprimir);
+      el.btnPartilhar.addEventListener('click', partilhar);
+      el.btnImagem.addEventListener('click', guardarComoImagem);
+      el.btnPdf.addEventListener('click', guardarComoPdf);
+
+      // Logo
+      el.btnEscolherLogo.addEventListener('click', () => el.logoInput.click());
+      el.logoInput.addEventListener('change', handleLogoUpload);
+      el.btnRemoverLogo.addEventListener('click', removerLogo);
+
+      // Enter para adicionar
+      [el.referencia, el.quantidade, el.obsProduto].forEach(input => {
+        input.addEventListener('keydown', e => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            adicionarProduto();
+          }
+        });
+      });
+
+      // Guardar automaticamente quando mudar campos de cabeçalho
+      [el.fornecedor, el.data, el.numero, el.obsGeral].forEach(input => {
+        input.addEventListener('change', guardarDados);
+        input.addEventListener('input', guardarDados);
+      });
+
+      renderLista();
+      atualizarLogoPreview();
+    }
+
+    // ========== Logo ==========
+    function handleLogoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      if (!file.type.startsWith('image/')) {
+        alert('Por favor selecione um ficheiro de imagem (PNG, JPG, etc.).');
+        return;
+      }
+
+      // Limitar tamanho (máx ~1.5MB para não sobrecarregar localStorage)
+      if (file.size > 1.5 * 1024 * 1024) {
+        alert('A imagem é demasiado grande. Use uma imagem com menos de 1.5 MB.');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        logoBase64 = event.target.result;
+        atualizarLogoPreview();
+        guardarDados();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removerLogo() {
+      logoBase64 = null;
+      el.logoInput.value = '';
+      atualizarLogoPreview();
+      guardarDados();
+    }
+
+    function atualizarLogoPreview() {
+      if (logoBase64) {
+        el.logoPreview.classList.remove('empty');
+        el.logoPreview.innerHTML = `<img src="${logoBase64}" alt="Logotipo">`;
+        el.btnRemoverLogo.style.display = 'block';
+      } else {
+        el.logoPreview.classList.add('empty');
+        el.logoPreview.innerHTML = 'Sem logo';
+        el.btnRemoverLogo.style.display = 'none';
+      }
+    }
+
+    // ========== Produtos ==========
+    function adicionarProduto() {
+      const ref = el.referencia.value.trim();
+      const qty = parseInt(el.quantidade.value) || 1;
+      const obs = el.obsProduto.value.trim();
+
+      if (!ref) {
+        el.referencia.focus();
+        alert('Por favor indique a referência do produto.');
+        return;
+      }
+
+      if (editIndex !== null) {
+        produtos[editIndex] = { ref, qty, obs };
+        editIndex = null;
+        el.btnAdicionar.innerHTML = `
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          Adicionar à lista`;
+      } else {
+        produtos.push({ ref, qty, obs });
+      }
+
+      // Limpar campos
+      el.referencia.value = '';
+      el.quantidade.value = '1';
+      el.obsProduto.value = '';
+      el.referencia.focus();
+
+      guardarDados();
+      renderLista();
+    }
+
+    function editarProduto(index) {
+      const p = produtos[index];
+      el.referencia.value = p.ref;
+      el.quantidade.value = p.qty;
+      el.obsProduto.value = p.obs || '';
+      editIndex = index;
+      el.btnAdicionar.innerHTML = 'Guardar alteração';
+      el.referencia.focus();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function apagarProduto(index) {
+      if (confirm('Remover este produto da lista?')) {
+        produtos.splice(index, 1);
+        if (editIndex === index) {
+          editIndex = null;
+          el.btnAdicionar.innerHTML = `
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Adicionar à lista`;
+        }
+        guardarDados();
+        renderLista();
+      }
+    }
+
+    function renderLista() {
+      el.lista.innerHTML = '';
+
+      if (produtos.length === 0) {
+        el.empty.style.display = 'block';
+        el.totais.style.display = 'none';
+        return;
+      }
+
+      el.empty.style.display = 'none';
+      el.totais.style.display = 'flex';
+
+      let totalQty = 0;
+
+      produtos.forEach((p, i) => {
+        totalQty += p.qty;
+        const li = document.createElement('li');
+        li.className = 'item';
+        li.innerHTML = `
+          <div class="item-header">
+            <span class="item-ref">${escapeHtml(p.ref)}</span>
+            <span class="item-qty">${p.qty}</span>
+          </div>
+          ${p.obs ? `<div class="item-obs">${escapeHtml(p.obs)}</div>` : ''}
+          <div class="item-actions">
+            <button class="btn btn-outline btn-sm" onclick="editarProduto(${i})">Editar</button>
+            <button class="btn btn-danger btn-sm" onclick="apagarProduto(${i})">Apagar</button>
+          </div>
+        `;
+        el.lista.appendChild(li);
+      });
+
+      el.totalItens.textContent = totalQty;
+    }
+
+    // ========== Gerar Nota ==========
+    function gerarNota() {
+      if (produtos.length === 0) {
+        alert('Adicione pelo menos um produto antes de gerar a nota.');
+        return;
+      }
+
+      const fornecedor = el.fornecedor.value.trim() || '—';
+      const data = el.data.value ? formatarData(el.data.value) : '—';
+      const numero = el.numero.value.trim() || '—';
+      const obsGeral = el.obsGeral.value.trim();
+
+      let totalQty = 0;
+      let rows = '';
+
+      produtos.forEach(p => {
+        totalQty += p.qty;
+        rows += `
+          <tr>
+            <td>${escapeHtml(p.ref)}</td>
+            <td class="qty">${p.qty}</td>
+            <td>${escapeHtml(p.obs || '—')}</td>
+          </tr>
+        `;
+      });
+
+      const logoHtml = logoBase64
+        ? `<img src="${logoBase64}" class="print-logo" alt="Logotipo">`
+        : '';
+
+      el.printArea.innerHTML = `
+        <div class="print-header">
+          ${logoHtml}
+          <h1>NOTA DE ENCOMENDA</h1>
+          ${numero !== '—' ? `<div>Nº ${escapeHtml(numero)}</div>` : ''}
+        </div>
+        <div class="print-info">
+          <div>
+            <strong>Fornecedor / Cliente:</strong><br>
+            ${escapeHtml(fornecedor)}
+          </div>
+          <div style="text-align:right">
+            <strong>Data:</strong><br>
+            ${data}
+          </div>
+        </div>
+        <table class="print-table">
+          <thead>
+            <tr>
+              <th>Referência</th>
+              <th class="qty">Qtd.</th>
+              <th>Observações</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td style="text-align:right;font-weight:600">Total</td>
+              <td class="qty" style="font-weight:600">${totalQty}</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+        ${obsGeral ? `
+          <div style="margin-top:16px">
+            <strong>Observações gerais:</strong><br>
+            ${escapeHtml(obsGeral).replace(/\n/g, '<br>')}
+          </div>
+        ` : ''}
+        <div class="print-footer">
+          Documento gerado em ${new Date().toLocaleString('pt-PT')}
+        </div>
+      `;
+
+      el.modal.classList.add('active');
+    }
+
+    function fecharModal() {
+      el.modal.classList.remove('active');
+    }
+
+    function imprimir() {
+      window.print();
+    }
+
+    async function guardarComoImagem() {
+      const btn = el.btnImagem;
+      const textoOriginal = btn.innerHTML;
+      btn.innerHTML = 'A gerar...';
+      btn.disabled = true;
+
+      try {
+        // Garantir que o conteúdo está visível e com fundo branco
+        const elemento = el.printArea;
+        const canvas = await html2canvas(elemento, {
+          backgroundColor: '#ffffff',
+          scale: 2,               // melhor qualidade
+          useCORS: true,
+          logging: false,
+          allowTaint: true
+        });
+
+        const dataUrl = canvas.toDataURL('image/png');
+
+        // Criar link de download
+        const link = document.createElement('a');
+        const nomeFicheiro = 'nota-encomenda-' + (el.numero.value.trim() || new Date().toISOString().slice(0,10)) + '.png';
+        link.download = nomeFicheiro;
+        link.href = dataUrl;
+
+        // No Android/Chrome isto normalmente abre a opção de guardar
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        // Também tentar partilhar a imagem se possível
+        if (navigator.canShare && navigator.canShare({ files: [new File([], '')] })) {
+          try {
+            const res = await fetch(dataUrl);
+            const blob = await res.blob();
+            const ficheiro = new File([blob], nomeFicheiro, { type: 'image/png' });
+            await navigator.share({
+              files: [ficheiro],
+              title: 'Nota de Encomenda'
+            });
+          } catch (shareErr) {
+            // Utilizador cancelou ou não suportado — o download já foi feito
+          }
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Não foi possível gerar a imagem. Tente novamente ou use a opção Guardar PDF.');
+      } finally {
+        btn.innerHTML = textoOriginal;
+        btn.disabled = false;
+      }
+    }
+
+    async function guardarComoPdf() {
+      const btn = el.btnPdf;
+      const textoOriginal = btn.innerHTML;
+      btn.innerHTML = 'A gerar...';
+      btn.disabled = true;
+
+      try {
+        const elemento = el.printArea;
+
+        // Gerar canvas de alta qualidade
+        const canvas = await html2canvas(elemento, {
+          backgroundColor: '#ffffff',
+          scale: 2,
+          useCORS: true,
+          logging: false,
+          allowTaint: true
+        });
+
+        const imgData = canvas.toDataURL('image/png');
+
+        // Criar PDF (orientação vertical A4)
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({
+          orientation: 'portrait',
+          unit: 'mm',
+          format: 'a4'
+        });
+
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const pageHeight = pdf.internal.pageSize.getHeight();
+        const margin = 10;
+
+        const imgWidth = pageWidth - (margin * 2);
+        const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+        let heightLeft = imgHeight;
+        let position = margin;
+
+        // Primeira página
+        pdf.addImage(imgData, 'PNG', margin, position, imgWidth, imgHeight);
+        heightLeft -= (pageHeight - margin * 2);
+
+        // Páginas adicionais se necessário
+        while (heightLeft > 0) {
+          position = heightLeft - imgHeight + margin;
+          pdf.addPage();
+          pdf.addImage(imgData, 'PNG', margin, position, imgWidth, imgHeight);
+          heightLeft -= (pageHeight - margin * 2);
+        }
+
+        // Nome do ficheiro
+        const nomeFicheiro = 'nota-encomenda-' + (el.numero.value.trim() || new Date().toISOString().slice(0,10)) + '.pdf';
+
+        // Descarregar
+        pdf.save(nomeFicheiro);
+
+      } catch (err) {
+        console.error(err);
+        alert('Não foi possível gerar o PDF. Tente novamente ou use a opção Imprimir.');
+      } finally {
+        btn.innerHTML = textoOriginal;
+        btn.disabled = false;
+      }
+    }
+
+    async function partilhar() {
+      const texto = gerarTextoPartilha();
+
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: 'Nota de Encomenda',
+            text: texto
+          });
+        } catch (err) {
+          // Utilizador cancelou
+        }
+      } else {
+        // Fallback: copiar para clipboard
+        try {
+          await navigator.clipboard.writeText(texto);
+          alert('Texto da nota copiado para a área de transferência!\nPode colar no WhatsApp ou email.');
+        } catch (e) {
+          alert('Não foi possível partilhar automaticamente.\nUse o botão Imprimir / PDF.');
+        }
+      }
+    }
+
+    function gerarTextoPartilha() {
+      const fornecedor = el.fornecedor.value.trim() || '—';
+      const data = el.data.value ? formatarData(el.data.value) : '—';
+      const numero = el.numero.value.trim();
+      const obsGeral = el.obsGeral.value.trim();
+
+      let txt = '📋 *NOTA DE ENCOMENDA*\n';
+      if (numero) txt += `Nº ${numero}\n`;
+      txt += `Data: ${data}\n`;
+      txt += `Fornecedor/Cliente: ${fornecedor}\n\n`;
+      txt += '*Produtos:*\n';
+
+      produtos.forEach((p, i) => {
+        txt += `${i + 1}. ${p.ref} — Qtd: ${p.qty}`;
+        if (p.obs) txt += ` (${p.obs})`;
+        txt += '\n';
+      });
+
+      const total = produtos.reduce((s, p) => s + p.qty, 0);
+      txt += `\n*Total de itens: ${total}*`;
+
+      if (obsGeral) {
+        txt += `\n\nObservações:\n${obsGeral}`;
+      }
+
+      return txt;
+    }
+
+    // ========== Persistência ==========
+    function guardarDados() {
+      const dados = {
+        fornecedor: el.fornecedor.value,
+        data: el.data.value,
+        numero: el.numero.value,
+        obsGeral: el.obsGeral.value,
+        produtos: produtos,
+        logo: logoBase64
+      };
+      try {
+        localStorage.setItem('notaEncomenda', JSON.stringify(dados));
+      } catch (e) {
+        // localStorage pode estar cheio (imagem grande)
+        console.warn('Não foi possível guardar (possivelmente imagem demasiado grande)', e);
+        alert('Aviso: não foi possível guardar o logotipo (imagem demasiado grande para o armazenamento do browser).');
+      }
+    }
+
+    function carregarDados() {
+      try {
+        const raw = localStorage.getItem('notaEncomenda');
+        if (!raw) return;
+        const dados = JSON.parse(raw);
+        el.fornecedor.value = dados.fornecedor || '';
+        el.data.value = dados.data || new Date().toISOString().split('T')[0];
+        el.numero.value = dados.numero || '';
+        el.obsGeral.value = dados.obsGeral || '';
+        produtos = dados.produtos || [];
+        logoBase64 = dados.logo || null;
+      } catch (e) {
+        console.warn('Erro ao carregar dados guardados', e);
+      }
+    }
+
+    function limparTudo() {
+      if (!confirm('Tem a certeza que quer limpar tudo?\nIsto apaga os produtos e os dados da encomenda.\n(O logotipo mantém-se)')) return;
+
+      produtos = [];
+      editIndex = null;
+      el.fornecedor.value = '';
+      el.data.value = new Date().toISOString().split('T')[0];
+      el.numero.value = '';
+      el.obsGeral.value = '';
+      el.referencia.value = '';
+      el.quantidade.value = '1';
+      el.obsProduto.value = '';
+      el.btnAdicionar.innerHTML = `
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        Adicionar à lista`;
+
+      // Mantém o logo, só limpa o resto
+      const dados = {
+        fornecedor: '',
+        data: el.data.value,
+        numero: '',
+        obsGeral: '',
+        produtos: [],
+        logo: logoBase64
+      };
+      localStorage.setItem('notaEncomenda', JSON.stringify(dados));
+      renderLista();
+    }
+
+    // ========== Utilitários ==========
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function formatarData(iso) {
+      if (!iso) return '—';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    // Expor funções para onclick
+    window.editarProduto = editarProduto;
+    window.apagarProduto = apagarProduto;
+
+    // Iniciar
+    init();
+  </script>
+</body>
+</html>
